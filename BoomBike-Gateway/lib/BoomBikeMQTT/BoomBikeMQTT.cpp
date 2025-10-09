@@ -46,6 +46,7 @@ void BoomBikeMQTT::connectToMqtt() {
     }
 
     Serial.println("Connecting to MQTT broker...");
+    _mqttClient.setClientId("boom-bike-gateway");
     _mqttClient.connect();
 }
 
