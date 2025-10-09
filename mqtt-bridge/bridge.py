@@ -57,12 +57,19 @@ class MQTTInfluxBridge:
 
         print(f"[MQTT] Received data: {data}")
 
-        # Convert to InfluxDB Point
-        point = Point("bike") \
-            .tag("source", "mqtt") \
-            .field("speed", float(data.get("speed", 0))) \
-            .field("temp", float(data.get("temp", 0)))
+        # Create new InfluxDB Point
+        point = Point("bike").tag("source", "mqtt")
 
+        # Dynamically add all fields from the JSON data
+        for key, value in data.items():
+            try:
+                # Convert to float if possible, otherwise store as string
+                num_value = float(value)
+                point.field(key, num_value)
+            except (ValueError, TypeError):
+                point.field(key, str(value))
+                print(f"[MQTT] Invalid value for {key}: {value}")
+                
         # Write to InfluxDB
         try:
             self.write_api.write(bucket=INFLUX_BUCKET, org=INFLUX_ORG, record=point)
