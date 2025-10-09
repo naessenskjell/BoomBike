@@ -3,6 +3,7 @@
 // Send data to the server over WiFi using MQTT
 
 #include "BoomBikeMQTT.h"
+#include "BoomBikeJSON.h"
 
 
 // Network credentials
@@ -11,9 +12,10 @@ const char* password = "KjellKjell";
 
 // MQTT broker address
 const char* mqtt_server = "192.168.137.1";
-
 BoomBikeMQTT bikeMQTT(ssid, password, mqtt_server);
 
+// Data handling
+BoomBikeJSON bikeJSON;
 
 void setup() {
   Serial.begin(115200);
@@ -28,6 +30,10 @@ void loop() {
   if (millis() - lastMsgTime > 10000) {
     Serial.println("Publishing MQTT message...");
     lastMsgTime = millis();
-    bikeMQTT.publishMessage("bike/data", "Hello from BoomBike Gateway");
+    bikeJSON.addData("speed", 24);
+    bikeJSON.addData("temperature", 18.5);
+    bikeJSON.addData("battery", 75);
+    bikeMQTT.publishMessage("bike/data", bikeJSON.toString());
+    bikeJSON.clear();
   }
 }
