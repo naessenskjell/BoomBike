@@ -21,9 +21,16 @@ void BoomBikeMQTT::begin() {
 
 void BoomBikeMQTT::publishMessage(const char* topic, const char* payload) {
     // check if connected to MQTT
-    if (not _mqttClient.connected()) {
+    int retryCount = 0;
+    while (not _mqttClient.connected() && retryCount < 3) {
         Serial.println("MQTT not connected, attempting to reconnect...");
         connectToMqtt();
+        delay(1000); // wait a bit before retrying
+        retryCount++;
+    }
+    if (not _mqttClient.connected()) {
+        Serial.println("Failed to connect to MQTT after 3 attempts.");
+        return;
     }
     _mqttClient.publish(topic, 0, false, payload);
     Serial.printf("Published to topic %s: %s\n", topic, payload);
