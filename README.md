@@ -1,9 +1,7 @@
-## Deployment
+# BoomBike
 
-Simply start the docker containers. Navigate to http://SERVER-IP:3000 for the dashboard. The credentials can be changed inside the .env file before starting the docker containers.
-
-default username: admin\
-default password: admin123
+This project contains a simple setup for monitoring data from a smart bike. The bike sends data over BLE long range to a gateway (ESP32c3 in this case) which then publishes the data to an MQTT broker over WiFi. On the server side, a python script subscribes to the MQTT broker and stores the data in an InfluxDB database. Finally, Grafana is used to visualize the data.
+The whole server setup is containerized using Docker for easy deployment and scaling.
 
 ## System overview
 
@@ -22,6 +20,20 @@ Bike --BLE--> Gateway
                  v
               Grafana 
 ```
+
+## Structure
+
+- /gateway: Code for the ESP32c3 gateway to receive BLE data and publish to MQTT broker.
+- The Docker containers are set up in the docker-compose.yml file.
+
+# Server setup
+
+## Deployment
+
+Simply start the docker containers. Navigate to http://SERVER-IP:3000 for the dashboard. The credentials can be changed inside the .env file before starting the docker containers.
+
+default username: admin\
+default password: admin123
 
 ## Test MQTT commands
 
