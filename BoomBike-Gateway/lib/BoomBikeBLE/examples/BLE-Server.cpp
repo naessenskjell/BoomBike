@@ -1,6 +1,9 @@
 // Example BLE Server using BoomBikeBLE library
 // Create a BLE server that advertises services and characteristics
 // Service with UID "0002" and characteristic "C047" that updates every second and can be read and notified
+// For BLE Extended Advertising and Coded PHY (long range): enable the following build flags in platformio.ini
+// build_flags = -D CONFIG_BT_NIMBLE_ENABLED -D CONFIG_BT_NIMBLE_EXT_ADV -D CONFIG_BT_NIMBLE_PHY_CODED
+// by Kjell
 
 #include <Arduino.h>
 #include "BoomBikeBLE.h"

@@ -16,6 +16,7 @@ const char* password = "KjellKjell";
 // MQTT broker address
 const char* mqtt_server = "192.168.137.1";
 BoomBikeMQTT bikeMQTT(ssid, password, mqtt_server);
+
 // BLE communication
 BoomBikeBLE bikeBLE("BoomBike-Gateway");
 

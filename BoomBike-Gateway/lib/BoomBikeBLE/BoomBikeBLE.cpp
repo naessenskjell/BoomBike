@@ -92,7 +92,31 @@ void BoomBikeBLE::setCharacteristicValue(String serviceUUID, String CharUUID, St
 }
 
 void BoomBikeBLE::startAdvertising() {
-    // Get the advertising object
+    // Get the advertising object depending on the protocol (legacy or extended)
+    #ifdef CONFIG_BT_NIMBLE_EXT_ADV // Use extended advertising
+    // Create an extended advertisement instance with coded PHY for longer range and 1M PHY as fallback for compatibility
+    NimBLEExtAdvertisement extAdv(BLE_HCI_LE_PHY_CODED, BLE_HCI_LE_PHY_1M);
+    extAdv.setConnectable(true);
+    // Start each service
+    for (const auto& service : services) {
+        service.second->start();
+    }
+    // Set the value of the advertising data for each service UUID
+    extAdv.setServiceData(NimBLEUUID("AAAA"), std::string("Service Data Example")); // Example service data
+    // Get pointer to the extended advertising instance
+    NimBLEExtAdvertising* pAdvertising = NimBLEDevice::getAdvertising();
+    if (pAdvertising->setInstanceData(0, extAdv)) { // Use instance ID 0
+        // Start advertising with no timeout and unlimited events
+        if (pAdvertising->start(0, 0)) {
+            Serial.println("Started extended advertising");
+        } else {
+            Serial.println("Failed to start advertising");
+        }
+    } else {
+        Serial.println("Failed to register advertising data");
+    }
+    
+    #else // Use legacy advertising
     NimBLEAdvertising* pAdvertising = NimBLEDevice::getAdvertising();
     // Add all service UUIDs to the advertising data
     for (const auto& service : services) {
@@ -106,5 +130,6 @@ void BoomBikeBLE::startAdvertising() {
     // Start advertising
     pAdvertising->start();
     Serial.println("BLE advertising started with device name: " + deviceName);
+    #endif
 }
 
