@@ -1,9 +1,24 @@
 #include "BoomBikeBLE.h"
 
-BoomBikeBLE::BoomBikeBLE(String deviceName) {
+BoomBikeBLE::BoomBikeBLE(String deviceName, NimBLEScan::Phy scanPhy) {
     this->deviceName = deviceName;
+    this->scanPhy = scanPhy;
+    scanCallbacks = new ScanCallbacks();
     services = std::map<String, NimBLEService*>();
     pServer = nullptr;
+    pClient = nullptr;
+}
+
+BoomBikeBLE::~BoomBikeBLE() {
+    if (pClient) {
+        NimBLEDevice::deleteClient(pClient);
+        pClient = nullptr;
+    }
+    if (pServer) {
+        NimBLEDevice::deinit(true); // Deinitialize NimBLE and clear all data
+        pServer = nullptr;
+    }
+    services.clear();
 }
 
 void BoomBikeBLE::begin() {
@@ -133,3 +148,67 @@ void BoomBikeBLE::startAdvertising() {
     #endif
 }
 
+void BoomBikeBLE::verboseScanForDevices(int durationMillis) {
+    NimBLEScan* pScan = NimBLEDevice::getScan(); // Create new scan
+    pScan->setScanCallbacks(scanCallbacks); // Set callback to process each found device
+    pScan->setActiveScan(true); // Active scan to get more data
+    pScan->setPhy(scanPhy); // Set PHY for scanning
+    Serial.println("Starting BLE scan for " + String(durationMillis) + " milliseconds...");
+    pScan->start(durationMillis, false); // Start scan for specified duration
+}
+
+NimBLEAdvertisedDevice* BoomBikeBLE::findDeviceWithService(const NimBLEUUID& serviceUUID, int scanDuration) {
+    NimBLEAdvertisedDevice* result = nullptr;
+    NimBLEScan* pScan = NimBLEDevice::getScan(); // Create new scan
+    NimBLEScanResults results = pScan->getResults(scanDuration * 1000);
+    for (int i = 0; i < results.getCount(); i++) {
+        const NimBLEAdvertisedDevice *device = results.getDevice(i);
+        if (device->isAdvertisingService(serviceUUID)) {
+            result = new NimBLEAdvertisedDevice(*device); // Return a copy of the found device
+            break;
+        }
+    }
+    pScan->clearResults(); // Clear results to free memory
+    return result; // Return the found device or nullptr
+}
+
+bool BoomBikeBLE::connectToDevice(NimBLEAdvertisedDevice* device) {
+    if (device == nullptr) {
+        Serial.println("Cannot connect: device is null");
+        return false;
+    }
+    // Create client if it doesn't exist
+    if (pClient == nullptr) {
+        pClient = NimBLEDevice::createClient();
+    }
+    // Connect to the device
+    if (!pClient->isConnected()) {
+        if (pClient->connect(device)) {
+            Serial.print("Connected to device: ");
+            Serial.println(device->getName().c_str());
+            return true;
+        } else {
+            Serial.println("Failed to connect to device");
+            return false;
+        }
+    } else {
+        Serial.println("Already connected to a device");
+        return true;
+    }
+}
+
+void BoomBikeBLE::disconnect() {
+    if (pClient && pClient->isConnected()) {
+        pClient->disconnect();
+        Serial.println("Disconnected from device");
+    }
+}
+
+String ScanCallbacks::phyToString(uint8_t phy) {
+    switch (phy) {
+    case BLE_HCI_LE_PHY_1M:   return "1M";
+    case BLE_HCI_LE_PHY_2M:   return "2M";
+    case BLE_HCI_LE_PHY_CODED:return "CODED";
+    default:                  return "UNKNOWN";
+    }
+}

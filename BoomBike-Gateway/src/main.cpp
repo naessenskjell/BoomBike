@@ -31,16 +31,7 @@ void setup() {
   Serial.println("Starting BoomBike Gateway...");
 
   bikeBLE.begin();
-
-  bikeBLE.addService("ABCD");
-  bikeBLE.addCharacteristic("ABCD", "1234"); // default properties: read and write; default max_len: 512
-  bikeBLE.setCharacteristicValue("ABCD", "1234", "Example Value");
-
-  bikeBLE.addCharacteristic("0001", "0123", "Initial Value", NIMBLE_PROPERTY::READ, 128); // example of custom properties and max_len
-  bikeBLE.addCharacteristic("0001", "AABB", "Hello from BoomBike Gateway", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE, 128);
-  bikeBLE.addCharacteristic("0002", "C047", "0", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY, 10);
-
-  bikeBLE.startAdvertising();
+  bikeBLE.setPhy(NimBLEScan::Phy::SCAN_CODED);
 
   //bikeMQTT.begin();
   //ultrasonic.enablePassDetection();
@@ -48,8 +39,21 @@ void setup() {
 }
 
 void loop() {
-  bikeBLE.setCharacteristicValue("0002", "C047", String(millis() / 1000).c_str());
-  delay(1000);
+  NimBLEAdvertisedDevice* device = bikeBLE.findDeviceWithService(NimBLEUUID("abcd"), 3); // Scan for 3 seconds to find the bike service
+  if (device) {
+    Serial.print("Found device: ");
+    Serial.println(device->toString().c_str());
+  } else {
+    Serial.println("Device not found, retrying scan...");
+    return; // Retry scanning
+  }
+  bikeBLE.connectToDevice(device);
+  delay(4000); // Stay connected for 4 seconds
+  bikeBLE.disconnect();
+  delay(1000); // Wait 1 second before scanning again
+  // bikeBLE.verboseScanForDevices(5000); // Scan for 5 seconds and print all found devices
+  // delay(5000); // Wait 5 seconds before next scan
+  
 
   // // No blocking work here — everything is event-driven
   // // send a message every 10 seconds
